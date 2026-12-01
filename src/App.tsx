@@ -14,6 +14,7 @@ import {
   charsKey,
   findAbbr,
   buildTitle,
+  relatedHeadingLine,
   catalogFor,
   compareNewest,
   illustUrl,
@@ -341,7 +342,7 @@ function EditView({
   const editLinks = (fn: (cur: LinkRef[]) => LinkRef[]) => setManualLinks(fn(links.map((l) => ({ ...l }))));
   const title = characters.length && situation ? buildTitle({ characters, situation, number }, data.settings) : '';
   const boothLines = buildBoothLines(data.settings, booth);
-  const caption = buildCaption(description, lines, boothLines);
+  const caption = buildCaption(description, lines, boothLines, relatedHeadingLine(data.settings));
   const canSave = characters.length > 0 && situation.trim() !== '' && !urlInvalid;
 
   const charSets = useMemo(() => uniqueCharacterSets(data.posts), [data.posts]);
@@ -1161,6 +1162,57 @@ function SettingsView({
         </label>
       </div>
 
+      <h2>キャプションの見出し</h2>
+      <div className="card">
+        <label>見出しの前の記号（関連作品・BOOTH共通）</label>
+        <div className="row" style={{ marginTop: 0 }}>
+          {['▼', '■', '★', '◆', ''].map((m) => (
+            <button
+              key={m || 'none'}
+              className={`mark ${s.boothMark === m ? 'on' : ''}`}
+              onClick={() => update((d) => ({ ...d, settings: { ...d.settings, boothMark: m } }))}
+            >
+              {m || 'なし'}
+            </button>
+          ))}
+        </div>
+
+        <label>関連作品のリンクの置き方</label>
+        <div className="seg small">
+          <button
+            className={s.relatedLayout === 'section' ? 'on' : ''}
+            onClick={() => update((d) => ({ ...d, settings: { ...d.settings, relatedLayout: 'section' } }))}
+          >
+            1行空けて見出しの下
+          </button>
+          <button
+            className={s.relatedLayout === 'inline' ? 'on' : ''}
+            onClick={() => update((d) => ({ ...d, settings: { ...d.settings, relatedLayout: 'inline' } }))}
+          >
+            解説のすぐ下
+          </button>
+        </div>
+        {s.relatedLayout === 'section' && (
+          <>
+            <label>関連作品の見出し</label>
+            <input
+              value={s.relatedHeading}
+              placeholder="例：関連作品"
+              onChange={(e) => update((d) => ({ ...d, settings: { ...d.settings, relatedHeading: e.target.value } }))}
+            />
+          </>
+        )}
+        <label>キャプションでの見え方</label>
+        <pre className="out">
+          {buildCaption(
+            '解説',
+            ['甘織れな子＆琴紗月 キス illust/…', '甘織れな子＆琴紗月 キス 2 illust/…'],
+            buildBoothLines(s),
+            relatedHeadingLine(s),
+          )}
+        </pre>
+      </div>
+
       <h2>BOOTHのトップページ</h2>
       <div className="card">
         <p className="hint" style={{ marginTop: 0 }}>
@@ -1195,20 +1247,7 @@ function SettingsView({
           </button>
         </div>
         {s.boothLayout === 'separate' && (
-          <>
-            <label>見出しの前の記号</label>
-            <div className="row" style={{ marginTop: 0 }}>
-              {['▼', '■', '★', '◆', ''].map((m) => (
-                <button
-                  key={m || 'none'}
-                  className={`mark ${s.boothMark === m ? 'on' : ''}`}
-                  onClick={() => update((d) => ({ ...d, settings: { ...d.settings, boothMark: m } }))}
-                >
-                  {m || 'なし'}
-                </button>
-              ))}
-            </div>
-          </>
+          <p className="hint">見出しの前の記号は「キャプションの見出し」の設定（{s.boothMark || 'なし'}）を使います。</p>
         )}
         {s.boothTopUrl.trim() && (
           <>

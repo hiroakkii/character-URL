@@ -232,3 +232,19 @@ describe('BOOTH separate-line layout', () => {
     expect(r2.items).toEqual([{ label: '新刊', url: 'https://shop.booth.pm/items/1' }]);
   });
 });
+
+describe('related works heading', () => {
+  it('puts related links under a marked heading after a blank line', async () => {
+    const { relatedHeadingLine, buildBoothLines } = await import('./model');
+    const s = { ...defaultSettings, boothTopUrl: 'https://shop.booth.pm/' };
+    expect(relatedHeadingLine(s)).toBe('▼関連作品');
+    expect(buildCaption('解説', ['キス illust/1', 'キス 2 illust/2'], buildBoothLines(s), relatedHeadingLine(s))).toBe(
+      '解説\n\n▼関連作品\nキス illust/1\nキス 2 illust/2\n\n▼BOOTH\nhttps://shop.booth.pm/',
+    );
+    // リンクが無ければ見出しも出さない
+    expect(buildCaption('解説', [], [], '▼関連作品')).toBe('解説');
+    // 解説のすぐ下の設定なら見出しなし（従来の形）
+    expect(relatedHeadingLine({ ...s, relatedLayout: 'inline' })).toBe('');
+    expect(relatedHeadingLine({ ...s, boothMark: '★', relatedHeading: '過去作' })).toBe('★過去作');
+  });
+});

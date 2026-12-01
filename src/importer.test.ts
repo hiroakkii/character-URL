@@ -99,3 +99,19 @@ describe('app backup files', () => {
     expect(data.posts.find((p) => p.illustId === '10')!.links).toBeUndefined();
   });
 });
+
+describe('related works heading in imported captions', () => {
+  it('drops the heading line and keeps the links', () => {
+    const plan = planImport(
+      emptyData(),
+      { posts: [
+        { title: 'A＆B x', url: '1', caption: '一' },
+        { title: 'A＆B x 2', url: '2', caption: '二\n\n▼関連作品\nA＆B x illust/1\n\n▼BOOTH\nhttps://s.booth.pm/' },
+      ] },
+      { skipExisting: false },
+    );
+    const p = plan.rows[1].post!;
+    expect(p.description).toBe('二');
+    expect(p.links?.map((l) => l.label)).toEqual(['A＆B x']);
+  });
+});
