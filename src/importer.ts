@@ -7,6 +7,7 @@ import {
   postSeriesKey,
   addToCatalog,
   extractBooth,
+  isHeadingLine,
   buildTitle,
   splitCharacters,
 } from './model';
@@ -89,7 +90,10 @@ export function parseLinkLine(line: string): { label: string; illustId: string }
 }
 
 /** キャプションを、解説文とリンク行に分ける */
-export function splitCaption(caption: string): {
+export function splitCaption(
+  caption: string,
+  headings: string[] = ['関連作品'],
+): {
   description: string;
   links: { label: string; illustId: string; line: string }[];
 } {
@@ -98,7 +102,7 @@ export function splitCaption(caption: string): {
   for (const line of cleanCaption(caption).split('\n')) {
     const l = parseLinkLine(line);
     if (l) links.push({ ...l, line: line.trim() });
-    else desc.push(line);
+    else if (!isHeadingLine(line, headings)) desc.push(line); // 「▼関連作品」などの見出しの行は捨てる
   }
   return { description: desc.join('\n').trim(), links };
 }
@@ -175,7 +179,10 @@ export function planImport(
     const postedAt = Date.parse(str(it?.postedAt));
     const isBackup = typeof it?.caption !== 'string' && typeof it?.description === 'string';
     const backupId = str(it?.id);
-    const cap = typeof it?.caption === 'string' ? splitCaption(it.caption) : null;
+    const cap =
+      typeof it?.caption === 'string'
+        ? splitCaption(it.caption, ['関連作品', data.settings.relatedHeading])
+        : null;
     captions.set(row, cap);
     // BOOTH の行は解説文から外す（トップページは設定のものを貼る、個別商品は商品リンクへ）
     const booth = cap ? extractBooth(cap.description) : null;

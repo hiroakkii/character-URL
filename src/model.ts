@@ -48,8 +48,12 @@ export interface Settings {
   boothTopLabel: string;
   /** BOOTH の見出しと URL を同じ行に並べるか、別の行に分けるか */
   boothLayout: 'inline' | 'separate';
-  /** 別の行にするとき、見出しの前に付ける記号（空なら付けない） */
+  /** 見出しの前に付ける記号（関連作品・BOOTH 共通。空なら付けない） */
   boothMark: string;
+  /** 関連作品のリンクを「1行空けて見出しの下」にまとめるか、解説のすぐ下に続けるか */
+  relatedLayout: 'section' | 'inline';
+  /** 関連作品の見出しの文字 */
+  relatedHeading: string;
 }
 
 /** 登録済みの BOOTH 商品（投稿画面で選べる） */
@@ -77,6 +81,8 @@ export const defaultSettings: Settings = {
   boothTopLabel: 'BOOTH',
   boothLayout: 'separate',
   boothMark: '▼',
+  relatedLayout: 'section',
+  relatedHeading: '関連作品',
 };
 
 export const emptyData = (): AppData => ({
@@ -228,13 +234,38 @@ export function buildLinkList(
   return { lines: renderLinks(posts, refs, format), missing };
 }
 
+/** 見出しの前に付いている記号（▼ ■ ★ など） */
+const LABEL_MARK = /^[▼▽■□★☆◆◇●○▶►・※]+\s*/;
+
+/** 関連作品の見出しの行（例：▼関連作品）。解説のすぐ下に続ける設定なら空 */
+export function relatedHeadingLine(settings: Settings): string {
+  return settings.relatedLayout === 'section' && settings.relatedHeading.trim()
+    ? `${settings.boothMark}${settings.relatedHeading.trim()}`
+    : '';
+}
+
 /**
- * キャプション：解説 → 過去リンク → （1行空けて）BOOTH のリンク
+ * キャプション：解説 →（1行空けて）見出し＋関連作品のリンク →（1行空けて）BOOTH のリンク
+ * linkHeading が空なら、関連作品のリンクは解説のすぐ下に続ける（従来の形）
  */
-export function buildCaption(description: string, linkLines: string[], boothLines: string[] = []): string {
-  const main = [description.trimEnd(), ...linkLines].filter(Boolean).join('\n');
-  if (!boothLines.length) return main;
-  return main ? `${main}\n\n${boothLines.join('\n')}` : boothLines.join('\n');
+export function buildCaption(
+  description: string,
+  linkLines: string[],
+  boothLines: string[] = [],
+  linkHeading = '',
+): string {
+  const desc = description.trimEnd();
+  const blocks = linkHeading
+    ? [desc, linkLines.length ? [linkHeading, ...linkLines].join('\n') : '']
+    : [[desc, ...linkLines].filter(Boolean).join('\n')];
+  if (boothLines.length) blocks.push(boothLines.join('\n'));
+  return blocks.filter(Boolean).join('\n\n');
+}
+
+/** 見出しの行か（記号を除いて、関連作品などの見出しの文字と同じ） */
+export function isHeadingLine(line: string, headings: string[]): boolean {
+  const t = line.trim().replace(LABEL_MARK, '').trim();
+  return !!t && headings.some((h) => h.trim() && t === h.trim());
 }
 
 /** 見出しと URL を1行に、または「記号＋見出し」の行と URL の行に分ける */
@@ -253,8 +284,6 @@ export function buildBoothLines(settings: Settings, items: BoothLink[] = []): st
   return lines;
 }
 
-/** 見出しの前に付いている記号（▼ ■ ★ など） */
-const LABEL_MARK = /^[▼▽■□★☆◆◇●○▶►・※]+\s*/;
 
 const BOOTH_URL = /(https?:\/\/(?:[\w-]+\.)?booth\.pm\S*)/;
 
